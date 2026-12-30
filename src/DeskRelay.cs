@@ -9,7 +9,7 @@ using System.Reflection;
 
 [assembly:AssemblyTitle("DeskRelay")]
 [assembly:AssemblyDescription("Two local profiles for the ChatGPT desktop app")]
-[assembly:AssemblyVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.0.1.0")]
 
 class DeskRelay:Form
 {

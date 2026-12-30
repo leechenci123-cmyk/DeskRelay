@@ -26,6 +26,7 @@ internal static class Route
     delegate bool Callback(IntPtr h,IntPtr p);
     [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h,out int p);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder b,int n);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h,StringBuilder b,int n);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
@@ -135,9 +136,22 @@ internal static class Route
         }
         return s;
     }
+    // A visible Chromium helper may share the client process, class and even the resize style.
+    // An identified hidden ChatGPT window is a better target than that unrelated surface.
+    internal static int Rank(string title,bool visible)
+    {
+        if(String.IsNullOrWhiteSpace(title))return 0;
+        string t=title.Trim();
+        bool exact=String.Equals(t,"ChatGPT",StringComparison.OrdinalIgnoreCase);
+        if(!exact && !t.StartsWith("ChatGPT - ",StringComparison.OrdinalIgnoreCase)
+                  && !t.EndsWith(" - ChatGPT",StringComparison.OrdinalIgnoreCase)
+                  && !t.EndsWith(" — ChatGPT",StringComparison.OrdinalIgnoreCase))return 0;
+        return (exact?4:2)+(visible?1:0);
+    }
     internal static IntPtr Window(int pid)
     {
         IntPtr answer=IntPtr.Zero;
+        int best=0;
         EnumWindows(delegate(IntPtr h,IntPtr arg){
             int id; GetWindowThreadProcessId(h,out id);
             if(id!=pid)return true;
@@ -145,8 +159,11 @@ internal static class Route
             GetClassName(h,b,b.Capacity);
             if(b.ToString()!="Chrome_WidgetWin_1" || (GetWindowLong(h,-20)&0x80)!=0 ||
                (GetWindowLong(h,-16)&0x40000)==0)return true;
-            answer=h;
-            return !IsWindowVisible(h);
+            b=new StringBuilder(1024);
+            if(GetWindowText(h,b,b.Capacity)==0)return true;
+            int rank=Rank(b.ToString(),IsWindowVisible(h));
+            if(rank>best){answer=h;best=rank;}
+            return best<5;
         },IntPtr.Zero);
         return answer;
     }

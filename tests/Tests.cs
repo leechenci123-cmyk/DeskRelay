@@ -49,6 +49,13 @@ class Tests
         Check(Route.Parse(second+" --user-data-dir=test",d)==-1);
         Check(Route.Parse(@"C:\Test\ChatGPT.exe --open-skydive",d)==1);
         Check(!Route.ProfileOK(0,d,null));
+        Check(Route.Rank("",true)==0);
+        Check(Route.Rank(" ",true)==0);
+        Check(Route.Rank("Skydive",true)==0);
+        Check(Route.Rank("ChatGPT",false)>Route.Rank("",true));
+        Check(Route.Rank("ChatGPT",true)>Route.Rank("ChatGPT",false));
+        Check(Route.Rank("Document - ChatGPT",true)>0);
+        Check(Route.Rank("Other app",true)==0);
         var f=new Fake();
         Check(Route.Ensure(f,2,false,true,true)==0 && f.launches==1 && f.shown==1);
         f.visible=false;
