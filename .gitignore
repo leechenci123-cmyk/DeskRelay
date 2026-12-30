@@ -1,0 +1,12 @@
+/bin/
+/.vs/
+*.user
+*.suo
+*.pdb
+*.log
+*.lnk
+*.zip
+*.exe
+*.key
+.env*
+auth.json
